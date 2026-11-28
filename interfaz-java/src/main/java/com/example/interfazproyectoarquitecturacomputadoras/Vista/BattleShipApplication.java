@@ -6,11 +6,13 @@ import com.example.interfazproyectoarquitecturacomputadoras.Controlador.AccionTa
 import com.example.interfazproyectoarquitecturacomputadoras.Modelo.Comunicacion.AccionMasm;
 import com.example.interfazproyectoarquitecturacomputadoras.Modelo.Comunicacion.ComunicacionMasm;
 import javafx.application.Application;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -43,14 +45,23 @@ public class BattleShipApplication extends Application {
             hilo.start();
         });
         contenedorPrincipal.setLeft(new VBox(10, boton, respuesta));
-
-        Scene scene = new Scene(contenedorPrincipal, 240, 100);
+        contenedorPrincipal.getStyleClass().add("fondo-principal");
+        Scene scene = new Scene(contenedorPrincipal);
         scene.getStylesheets().add(getClass().getResource("/tablero.css").toString());
         stage.setScene(scene);
         stage.show();
+        stage.setMaximized(true);
 
         TableroView flota = new TableroView();
         TableroView rival = new TableroView();
+        rival.activarMiras();
+        PanelTablero panelFlota = new PanelTablero("Tu flota", flota);
+        PanelTablero panelRival = new PanelTablero("Sector rival", rival);
+
+        HBox tableros = new HBox(24, panelFlota, panelRival);
+        tableros.setAlignment(Pos.CENTER);
+        tableros.setFillHeight(false);
+        contenedorPrincipal.setCenter(tableros);
 
         for (int pieza = 0; pieza < 5; pieza++) {
             String ruta = "/imagenes/naves/portaAvion" + (pieza + 1) + ".png";
@@ -65,10 +76,6 @@ public class BattleShipApplication extends Application {
                 int columnaPulsada = columna;
             }
         }
-        contenedorPrincipal.setCenter(flota);
-
-
-
 
     }
 }

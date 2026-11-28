@@ -15,3 +15,27 @@
 .celda-tablero:pressed {
     -fx-background-color: #e8defa, #41335f;
 }
+
+.fondo-principal {
+    -fx-background-color: #101526;
+}
+
+.encabezado-tablero {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+}
+.panel-tablero {
+    -fx-background-color: #171827;
+    -fx-background-radius: 16px;
+    -fx-border-color: #c9afea;
+    -fx-border-radius: 16px;
+    -fx-border-width: 2px;
+    -fx-padding: 14px;
+}
+
+.titulo-panel-tablero {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 28px;
+}

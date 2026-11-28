@@ -20,7 +20,6 @@ public class TableroView extends GridPane {
         for (int fila = 0; fila < TAMANO; fila++) {
             for (int columna = 0; columna < TAMANO; columna++) {
                 CeldaView celda = new CeldaView(fila,columna);
-                celda.activarMira();
                 celda.setPrefSize(32, 32);
                 celda.setAccessibleText("" + (char) ('A' + fila) + (columna + 1));
 
@@ -36,8 +35,17 @@ public class TableroView extends GridPane {
 
     private void agregarEncabezado(String texto, int columna, int fila) {
         Label encabezado = new Label(texto);
+        encabezado.getStyleClass().add("encabezado-tablero");
         encabezado.setPrefSize(32, 32);
         encabezado.setAlignment(Pos.CENTER);
         add(encabezado, columna, fila);
+    }
+
+    public void activarMiras() {
+        for (int fila = 0; fila < TAMANO; fila++) {
+            for (int columna = 0; columna < TAMANO; columna++) {
+                celdas[fila][columna].activarAcciones();
+            }
+        }
     }
 }
