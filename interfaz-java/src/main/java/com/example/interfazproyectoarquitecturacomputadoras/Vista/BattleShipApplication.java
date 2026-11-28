@@ -9,6 +9,7 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -42,12 +43,21 @@ public class BattleShipApplication extends Application {
             hilo.start();
         });
         contenedorPrincipal.setLeft(new VBox(10, boton, respuesta));
+
         Scene scene = new Scene(contenedorPrincipal, 240, 100);
+        scene.getStylesheets().add(getClass().getResource("/tablero.css").toString());
         stage.setScene(scene);
         stage.show();
 
         TableroView flota = new TableroView();
         TableroView rival = new TableroView();
+
+        for (int pieza = 0; pieza < 5; pieza++) {
+            String ruta = "/imagenes/naves/portaAvion" + (pieza + 1) + ".png";
+            Image imagen = new Image(BattleShipApplication.class.getResourceAsStream(ruta));
+
+            flota.getCelda(1, 1 + pieza).mostrarMarca(imagen);
+        }
 
         for (int fila = 0; fila < TableroView.TAMANO; fila++) {
             for (int columna = 0; columna < TableroView.TAMANO; columna++) {

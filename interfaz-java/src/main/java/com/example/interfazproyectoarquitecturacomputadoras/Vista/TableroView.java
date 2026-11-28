@@ -7,12 +7,11 @@ import javafx.scene.layout.GridPane;
 
 public class TableroView extends GridPane {
     public static final int TAMANO = 10;
-    private final Button[][] celdas = new Button[TAMANO][TAMANO];
+    private final CeldaView[][] celdas = new CeldaView[TAMANO][TAMANO];
 
     public TableroView() {
-        setHgap(2);
-        setVgap(2);
-
+        setHgap(0);
+        setVgap(0);
         for (int i = 0; i < TAMANO; i++) {
             agregarEncabezado("" + (i + 1), i + 1, 0);
             agregarEncabezado(""  + ((char) ('A' + i)), 0, i + 1);
@@ -20,7 +19,8 @@ public class TableroView extends GridPane {
 
         for (int fila = 0; fila < TAMANO; fila++) {
             for (int columna = 0; columna < TAMANO; columna++) {
-                Button celda = new Button();
+                CeldaView celda = new CeldaView(fila,columna);
+                celda.activarMira();
                 celda.setPrefSize(32, 32);
                 celda.setAccessibleText("" + (char) ('A' + fila) + (columna + 1));
 
@@ -30,7 +30,7 @@ public class TableroView extends GridPane {
         }
     }
 
-    public Button getCelda(int fila, int columna) {
+    public CeldaView getCelda(int fila, int columna) {
         return celdas[fila][columna];
     }
 
