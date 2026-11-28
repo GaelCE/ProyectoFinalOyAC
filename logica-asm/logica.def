@@ -1,0 +1,3 @@
+LIBRARY logica
+EXPORTS
+    Java_juego_Logica_indiceCelda
