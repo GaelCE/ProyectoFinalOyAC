@@ -8,11 +8,11 @@
     -fx-faint-focus-color: transparent;
 }
 
-.celda-tablero:hover {
+.celda-tablero.celda-activa:hover {
     -fx-background-color: #e8defa, #25203a;
 }
 
-.celda-tablero:pressed {
+.celda-tablero.celda-activa:pressed {
     -fx-background-color: #e8defa, #41335f;
 }
 

@@ -63,12 +63,17 @@ public class BattleShipApplication extends Application {
         tableros.setFillHeight(false);
         contenedorPrincipal.setCenter(tableros);
 
+        //Pruebas de mostrar nave
         for (int pieza = 0; pieza < 5; pieza++) {
             String ruta = "/imagenes/naves/portaAvion" + (pieza + 1) + ".png";
             Image imagen = new Image(BattleShipApplication.class.getResourceAsStream(ruta));
 
             flota.getCelda(1, 1 + pieza).mostrarMarca(imagen);
         }
+
+        //Pruebas de impactos
+        rival.getCelda(3, 5).mostrarDisparo(false);
+        rival.getCelda(3, 2).mostrarDisparo(true);
 
         for (int fila = 0; fila < TableroView.TAMANO; fila++) {
             for (int columna = 0; columna < TableroView.TAMANO; columna++) {

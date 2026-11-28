@@ -9,7 +9,10 @@ public class CeldaView extends Button {
     private final ImageView marca = new ImageView();
     private final ImageView mira = new ImageView();
     public static final int TAMANO_CELDA = 50;
-    private static final Image IMAGEN_MIRA = cargarMira();
+    private static final Image IMAGEN_MIRA = cargarImagen("/imagenes/mira.png");
+    private static final Image IMAGEN_IMPACTO = cargarImagen("/imagenes/impacto.png");
+    private static final Image IMAGEN_FALLO = cargarImagen("/imagenes/fallo.png");
+    private boolean disparada;
     public CeldaView(int fila, int columna) {
         configurarBoton(fila,columna);
         configurarCapas();
@@ -61,8 +64,21 @@ public class CeldaView extends Button {
         activarMira();
     }
 
-    private static Image cargarMira(){
-        return new Image(CeldaView.class.getResourceAsStream("/imagenes/mira.png"), 50, 50, true, true);
+    private static Image cargarImagen(String ruta) {
+        return new Image(
+                CeldaView.class.getResourceAsStream(ruta),
+                TAMANO_CELDA* 1.3, TAMANO_CELDA * 1.3, true, true
+        );
+    }
+
+    public void mostrarDisparo(boolean impacto) {
+        disparada = true;
+        mostrarMarca(impacto ? IMAGEN_IMPACTO : IMAGEN_FALLO);
+
+        mira.setVisible(false);
+        getStyleClass().remove("celda-activa");
+        setMouseTransparent(true);
+        setFocusTraversable(false);
     }
 
 
