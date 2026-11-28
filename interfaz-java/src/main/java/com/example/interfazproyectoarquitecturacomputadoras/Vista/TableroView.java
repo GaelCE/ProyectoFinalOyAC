@@ -1,0 +1,43 @@
+package com.example.interfazproyectoarquitecturacomputadoras.Vista;
+
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.GridPane;
+
+public class TableroView extends GridPane {
+    public static final int TAMANO = 10;
+    private final Button[][] celdas = new Button[TAMANO][TAMANO];
+
+    public TableroView() {
+        setHgap(2);
+        setVgap(2);
+
+        for (int i = 0; i < TAMANO; i++) {
+            agregarEncabezado("" + (i + 1), i + 1, 0);
+            agregarEncabezado(""  + ((char) ('A' + i)), 0, i + 1);
+        }
+
+        for (int fila = 0; fila < TAMANO; fila++) {
+            for (int columna = 0; columna < TAMANO; columna++) {
+                Button celda = new Button();
+                celda.setPrefSize(32, 32);
+                celda.setAccessibleText("" + (char) ('A' + fila) + (columna + 1));
+
+                celdas[fila][columna] = celda;
+                add(celda, columna + 1, fila + 1);
+            }
+        }
+    }
+
+    public Button getCelda(int fila, int columna) {
+        return celdas[fila][columna];
+    }
+
+    private void agregarEncabezado(String texto, int columna, int fila) {
+        Label encabezado = new Label(texto);
+        encabezado.setPrefSize(32, 32);
+        encabezado.setAlignment(Pos.CENTER);
+        add(encabezado, columna, fila);
+    }
+}

@@ -9,6 +9,7 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -16,8 +17,9 @@ public class BattleShipApplication extends Application {
     private ComunicacionMasm masm;
 
     @Override
-    public void start(Stage ventana) throws IOException {
+    public void start(Stage stage) throws IOException {
         masm = new ComunicacionMasm();
+        BorderPane contenedorPrincipal = new BorderPane();
 
         Button boton = new Button("Enviar DISPARAR");
         Label respuesta = new Label();
@@ -39,8 +41,24 @@ public class BattleShipApplication extends Application {
             hilo.setDaemon(true);
             hilo.start();
         });
+        contenedorPrincipal.setLeft(new VBox(10, boton, respuesta));
+        Scene scene = new Scene(contenedorPrincipal, 240, 100);
+        stage.setScene(scene);
+        stage.show();
 
-        ventana.setScene(new Scene(new VBox(10, boton, respuesta), 240, 100));
-        ventana.show();
+        TableroView flota = new TableroView();
+        TableroView rival = new TableroView();
+
+        for (int fila = 0; fila < TableroView.TAMANO; fila++) {
+            for (int columna = 0; columna < TableroView.TAMANO; columna++) {
+                int filaPulsada = fila;
+                int columnaPulsada = columna;
+            }
+        }
+        contenedorPrincipal.setCenter(flota);
+
+
+
+
     }
 }
