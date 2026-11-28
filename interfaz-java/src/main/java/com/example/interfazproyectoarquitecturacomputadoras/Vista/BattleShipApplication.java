@@ -42,5 +42,6 @@ public class BattleShipApplication extends Application {
 
         ventana.setScene(new Scene(new VBox(10, boton, respuesta), 240, 100));
         ventana.show();
+
     }
 }

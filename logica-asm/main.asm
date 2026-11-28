@@ -4,20 +4,79 @@
 
 includelib kernel32.lib
 
-GetStdHandle PROTO STDCALL :DWORD
-ReadFile     PROTO STDCALL :DWORD, :DWORD, :DWORD, :DWORD, :DWORD
-WriteFile    PROTO STDCALL :DWORD, :DWORD, :DWORD, :DWORD, :DWORD
-ExitProcess  PROTO STDCALL :DWORD
+GetStdHandle PROTO :DWORD
+ReadFile PROTO :DWORD, :DWORD, :DWORD, :DWORD, :DWORD
+WriteFile PROTO :DWORD, :DWORD, :DWORD, :DWORD, :DWORD
+ExitProcess PROTO :DWORD
+
+TAM EQU 10
+MAXLINEA EQU 64
+VACIA EQU 0
+BARCO EQU 1
+FALLO EQU 2
+IMPACTO EQU 3
 
 .data
-    entrada     DWORD ?
-    salida      DWORD ?
-    leidos      DWORD ?
-    escritos    DWORD ?
-    caracter    BYTE ?
-    respuesta   BYTE "Recibido", 10
+tablero1 BYTE TAM*TAM DUP(0)
+ataques1 BYTE TAM*TAM DUP(0)
+tablero2 BYTE TAM*TAM DUP(0)
+ataques2 BYTE TAM*TAM DUP(0)
+turno DWORD 1
+
+entrada DWORD ?
+salida DWORD ?
+leidos DWORD ?
+escritos DWORD ?
+caracter BYTE ?
+linea BYTE MAXLINEA DUP(?)
+tamLinea DWORD 0
+
+comando BYTE "DISPARAR"
+msgAgua BYTE "AGUA", 10
+msgTocado BYTE "TOCADO", 10
+msgRepetido BYTE "REPETIDO", 10
+msgError BYTE "ERROR", 10
 
 .code
+
+; Regresa en eax la posicion de [fila][col] dentro del arreglo.
+indice PROC fila:DWORD, col:DWORD
+    mov eax, fila ;movemos la fila a eax
+    imul eax, eax, TAM ;la multiplicamos por el tamaño del tablero en este caso 10
+    add eax, col ;le sumamos el valor de la columna y con eso eax tiene la posicion
+    ret
+indice ENDP
+
+;Usa indice para saber la posicion y la usa para ver que hay en esa celda
+leerCelda PROC USES esi tablero:DWORD, fila:DWORD, col:DWORD
+    INVOKE indice, fila, col
+    mov esi, tablero ;le mandamos el inicio
+    movzx eax, BYTE PTR [esi+eax] ;movemos lo que tenia la matriz en esa posicion a eax
+    ret
+leerCelda ENDP
+
+;Usa indice para saber la posicion y la usa para escribir en esa celda
+escribirCelda PROC USES esi tablero:DWORD, fila:DWORD, col:DWORD, valor:DWORD
+    INVOKE indice, fila, col
+    mov esi, tablero ;le mandamos el inicio
+    mov edx, valor ; movemos a edx el valor que queremos escribir
+    mov BYTE PTR [esi+eax], dl ;escribimos el valor de dl en la posicion
+    ret
+escribirCelda ENDP
+
+limpiar PROC USES edi tablero:DWORD
+    mov edi, tablero
+    mov ecx, 100
+ciclo:
+    mov BYTE PTR [edi], VACIA ;celda = 0
+    inc edi ;siguiente celda
+    dec ecx ;una menos
+    jnz ciclo ;repetir mientras falten
+limpiar ENDP
+
+
+
+
 main PROC
     ; Obtiene la entrada y salida estándar que Java conecta al proceso.
     INVOKE GetStdHandle, -10
