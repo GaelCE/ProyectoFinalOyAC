@@ -129,16 +129,129 @@ responder ENDP
 ; Lee hasta el salto de linea y lo guarda en linea, el largo en tamLinea.
 ; Regresa 0 si Java cerro la conexion.
 leerLinea PROC USES edi
+    MOV tamLinea,0
+
+    leerSiguienteCaracter:
+    INVOKE ReadFile, entrada, ADDR caracter, 1, ADDR leidos, 0
+    CMP EAX,0
+    JZ finDatosEntrada
+    CMP leidos,1
+    JNE finDatosEntrada
+
+
+    MOV AL,caracter
+
+    CMP AL,10
+    JE lineaCompleta
+
+    CMP tamLinea,MAXLINEA
+    JAE lineaMuyLarga
+
+    MOV EDI, tamLinea
+    MOV BYTE PTR linea[EDI],AL
+    INC tamLinea 
+    JMP leerSiguienteCaracter
+
+
+    lineaMuyLarga:
+        MOV tamLinea,MAXLINEA + 1
+        JMP leerSiguienteCaracter
+
+    lineaCompleta:
+        CMP tamLinea, MAXLINEA
+        JA devolverLineaLarga
+        MOV EAX, 1
+        RET
+
+    devolverLineaLarga:
+        MOV EAX, -1
+        RET
+
+    finDatosEntrada:
+        MOV EAX,0
+        RET
+
 leerLinea ENDP
 
 ; Revisa si la linea empieza con el comando texto (de n letras).
 ; Regresa 1 si si es el comando y deja esi justo despues de el, 0 si no.
-esComando PROC texto:DWORD, n:DWORD
+esComando PROC USES ebx edi,texto:DWORD, n:DWORD
+    MOV ECX,n
+    CMP ECX,tamLinea
+    JA sonDiferentes
+
+
+    MOV ESI, OFFSET linea
+    MOV EDI, texto
+
+    MOV EBX,0
+    compararBytePorByte:
+    CMP EBX,ECX
+    JE revisarSeparador ;porque podrian llegar DISPARO 4 6 y solo queremos DISPARO
+
+    MOV AL, BYTE PTR[ESI]
+    CMP AL, BYTE PTR[EDI]
+    JNE sonDiferentes
+    INC EBX
+    INC ESI
+    INC EDI
+    JMP compararBytePorByte
+
+
+    revisarSeparador:
+        CMP ECX,tamLinea
+        JE sonIguales
+
+        CMP BYTE PTR[ESI], " "  ;Porque se espera algo como DISPARO 4 5
+        JNE sonDiferentes
+
+    sonIguales:
+        MOV EAX,1
+        RET
+
+    sonDiferentes:
+        MOV EAX,0
+        RET
 esComando ENDP
 
 ; Convierte a numero el texto en esi (ebx marca el final de la linea).
-; Regresa -1 si no encontro un numero.
+; Regresa -1 si no encontro un numero. ;ESI apunta al espacio antes de la coordenada
+;EBX apunta justo despues del ultimo byte valido de la linea
+;Devuelve coordenada en EAX, o -1 si es invalido
 leerNumero PROC
+    CMP ESI, EBX
+    JAE sinNumero
+
+    CMP BYTE PTR[ESI]," "
+    JNE sinNumero
+    INC ESI ;Para que pase de espacio al numero
+    CMP ESI, EBX
+    JAE sinNumero
+
+    MOVZX EAX, BYTE PTR[ESI]
+    CMP EAX, "0"
+    JB sinNumero
+    CMP EAX, "9"
+    JA sinNumero
+
+    SUB EAX, "0"
+    INC ESI
+
+
+    ;Que viene despues
+    CMP ESI, EBX
+    JE devolverNumero
+
+    CMP BYTE PTR[ESI], " "
+    JE devolverNumero
+
+
+    sinNumero:
+        MOV EAX, -1
+        RET
+    devolverNumero:
+        RET
+
 leerNumero ENDP
 
 procesar PROC USES esi edi ebx
@@ -149,3 +262,4 @@ main PROC
 main ENDP
 
 END main
+
