@@ -97,7 +97,11 @@ limpiar ENDP
 
 ;Deja los cuatro tableros vacios
 limpiarTodo PROC
-    ret
+    INVOKE limpiar, ADDR tablero1
+    INVOKE limpiar, ADDR ataques1
+    INVOKE limpiar, ADDR tablero2
+    INVOKE limpiar, ADDR ataques2
+    RET
 limpiarTodo ENDP
 
 ;Regresa FALLO, IMPACTO o -1 si ya se habia disparado ahi.
@@ -254,11 +258,102 @@ leerNumero PROC
 
 leerNumero ENDP
 
+
+;Envia el estado actual y le agrega un LF
+enviarEstado PROC
+    MOV EAX, estado
+    ADD AL, '0'
+    MOV BYTE PTR msgEstado[0], al
+
+    INVOKE responder, ADDR msgEstado, SIZEOF msgEstado
+    RET
+enviarEstado ENDP
+
+iniciarPartida PROC
+    CMP estado, EMENU
+    JNE inicioInvalido
+
+    INVOKE limpiarTodo
+    MOV estado, ECOLOCAR1
+    INVOKE responder, ADDR msgOk, SIZEOF msgOk
+    RET
+
+inicioInvalido:
+    INVOKE responder, ADDR msgError, SIZEOF msgError
+    RET
+iniciarPartida ENDP
+
+
 procesar PROC USES esi edi ebx
+    MOV EBX, OFFSET linea ;EBX apunta justo despues del ultimo byte valido
+    ADD EBX, tamLinea
+
+    INVOKE esComando, ADDR cmdEstado, SIZEOF cmdEstado
+    CMP EAX, 1
+    JE procesarEstado
+
+    INVOKE esComando, ADDR cmdIniciar, SIZEOF cmdIniciar
+    CMP EAX, 1
+    JE procesarInicio
+
+    JMP comandoInvalido
+
+    procesarEstado:
+        CMP ESI,EBX ;Comprobar si llegamos al final
+        JNE comandoInvalido
+        INVOKE enviarEstado
+        RET
+
+    procesarInicio:
+        CMP ESI, EBX
+        JNE comandoInvalido
+        INVOKE iniciarPartida
+        RET
+
+    comandoInvalido:
+        INVOKE responder, ADDR msgError, SIZEOF msgError
+        RET
 procesar ENDP
 
+
+
+
 main PROC
-    INVOKE ExitProcess, 0
+    INVOKE GetStdHandle, -10
+    MOV entrada,EAX
+
+    INVOKE GetStdHandle, -11
+    MOV salida,EAX
+
+    esperarComando:
+        INVOKE leerLinea
+        CMP EAX,0 ;Error en lectura
+        JE salir
+
+        CMP EAX,-1 ;No se pudo realizar la accion / linea larga
+        JE lineaInvalida
+
+        MOV ECX, tamLinea
+        CMP ECX,0
+        JE procesarLinea
+
+        CMP BYTE PTR linea[ECX -1],13 ; CR
+        JNE procesarLinea
+        DEC tamLinea ;que no inlcuya el CR
+
+    procesarLinea:
+        INVOKE procesar
+        JMP esperarComando
+    
+
+    lineaInvalida:
+        INVOKE responder, ADDR msgError, SIZEOF msgError
+        JMP esperarComando
+
+
+    salir:
+        INVOKE ExitProcess,0
+
 main ENDP
 
 END main
