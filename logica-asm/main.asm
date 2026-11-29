@@ -324,6 +324,7 @@ colocarBarco ENDP
 
 INCLUDE comandos.inc
 
+
 main PROC
     INVOKE GetStdHandle, -10
     MOV entrada,EAX

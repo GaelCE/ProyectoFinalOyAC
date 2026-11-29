@@ -114,6 +114,68 @@ confirmarFlota PROC
         RET
 confirmarFlota ENDP
 
+;Recibe DISPARAR su fila y su columna por ejemplo DISPARAR 4 2
+procesarDisparo PROC
+    LOCAL fila:DWORD, columna:DWORD
+
+    CMP estado, ETURNO1
+    JE leerCoordenadasDisparo
+    CMP estado, ETURNO2
+    JNE disparoInvalido
+
+    leerCoordenadasDisparo:
+        INVOKE leerNumero
+        CMP EAX, -1
+        JE disparoInvalido
+        MOV fila, EAX
+
+        INVOKE leerNumero
+        CMP EAX, -1
+        JE disparoInvalido
+        MOV columna, EAX
+
+        CMP ESI, EBX ;verificar si termino la linea
+        JNE disparoInvalido
+
+        CMP estado, ETURNO1
+        JE dispararJugador1
+
+        INVOKE atacar, ADDR ataques2, ADDR tablero1, fila, columna
+        JMP revisarResultadoDisparo
+
+    dispararJugador1:
+        INVOKE atacar, ADDR ataques1, ADDR tablero2, fila, columna
+
+    revisarResultadoDisparo:
+    CMP EAX, IMPACTO
+    JE responderImpacto
+
+    CMP EAX, FALLO
+    JNE disparoInvalido
+
+    ; Caso de AGUA cambia el turno antes de responder.
+    CMP estado, ETURNO1
+    JE turnoJugador2
+
+    MOV estado, ETURNO1
+    JMP responderAgua
+
+    turnoJugador2:
+        MOV estado, ETURNO2
+
+    responderAgua:
+        INVOKE responder, ADDR msgAgua, SIZEOF msgAgua
+        RET
+
+    responderImpacto:
+        INVOKE responder, ADDR msgTocado, SIZEOF msgTocado
+        RET
+
+    disparoInvalido:
+        INVOKE responder, ADDR msgError, SIZEOF msgError
+        RET
+procesarDisparo ENDP
+
 
 procesar PROC USES esi edi ebx
     MOV EBX, OFFSET linea ;EBX apunta justo despues del ultimo byte valido
@@ -134,6 +196,10 @@ procesar PROC USES esi edi ebx
     INVOKE esComando, ADDR cmdConfirmar, SIZEOF cmdConfirmar
     CMP EAX, 1
     JE procesarConfirmacion
+
+    INVOKE esComando, ADDR cmdDisparar, SIZEOF cmdDisparar
+    CMP EAX, 1
+    JE comandoDisparo
 
     JMP comandoInvalido
 
@@ -157,6 +223,10 @@ procesar PROC USES esi edi ebx
         JNE comandoInvalido
         INVOKE confirmarFlota
         RET
+
+    comandoDisparo:
+    INVOKE procesarDisparo
+    RET
 
     comandoInvalido:
         INVOKE responder, ADDR msgError, SIZEOF msgError
