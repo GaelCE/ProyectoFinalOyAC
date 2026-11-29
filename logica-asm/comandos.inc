@@ -24,7 +24,66 @@ inicioInvalido:
 iniciarPartida ENDP
 
 
+; Recibe COLOCAR_BARCO fila columna orientacion
+; Orientacion: 0 = horizontal  1 = vertical
+;Lo recibe por la linea que envia java
+; se recibe como COLOCAR_BARCO 1 4 0 (fila,columna,orientacion)
+recibirColocacion PROC USES EDI
+    LOCAL fila:DWORD, columna:DWORD, orientacion:DWORD
 
+    ;Solo se puede colocar durante la fase de colocacion
+    CMP estado, ECOLOCAR1
+    JE leerDatosColocacion
+    CMP estado, ECOLOCAR2
+    JNE colocacionInvalida
+
+    leerDatosColocacion:
+        INVOKE leerNumero
+        CMP EAX, -1
+        JE colocacionInvalida
+        MOV fila, EAX
+
+        INVOKE leerNumero
+        CMP EAX, -1
+        JE colocacionInvalida
+        MOV columna, EAX
+
+        INVOKE leerNumero
+        CMP EAX, 1
+        JA colocacionInvalida ; Rechaza valores mayores a 1 
+        MOV orientacion, EAX
+
+        CMP ESI, EBX
+        JNE colocacionInvalida ; Sobran argumentos (esta mal)
+
+    ;guardar dependiendo de que jugador es
+    MOV EDX, OFFSET tablero1
+    MOV EDI, OFFSET navesColocadas1
+    CMP estado, ECOLOCAR1
+    JE intentarColocacion
+
+    MOV EDX, OFFSET tablero2
+    MOV EDI, OFFSET navesColocadas2
+
+    intentarColocacion:
+        MOV ECX, DWORD PTR [EDI]
+        CMP ECX, LENGTHOF largosNaves
+        JAE colocacionInvalida ;Ya se pusieron todas las naves
+
+        MOVZX EAX, BYTE PTR largosNaves[ECX]
+        INVOKE colocarBarco, EDX, fila, columna, EAX, orientacion
+        CMP EAX, 1
+        JNE colocacionInvalida
+
+        INC DWORD PTR [EDI] ; Avanza solo si la nave se coloco
+        INVOKE responder, ADDR msgOk, SIZEOF msgOk
+        RET
+
+    colocacionInvalida:
+        INVOKE responder, ADDR msgError, SIZEOF msgError
+        RET
+
+recibirColocacion ENDP
 
 
 procesar PROC USES esi edi ebx
@@ -47,8 +106,8 @@ procesar PROC USES esi edi ebx
     JMP comandoInvalido
 
     procesarColocacion:
-    ;INVOKE recibirColocacion
-    RET
+        INVOKE recibirColocacion
+        RET
 
     procesarEstado:
         CMP ESI,EBX ;Comprobar si llegamos al final

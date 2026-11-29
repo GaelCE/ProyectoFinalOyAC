@@ -39,6 +39,10 @@ caracter BYTE ?
 linea BYTE MAXLINEA DUP(?)
 tamLinea DWORD 0
 
+largosNaves BYTE 5, 4, 3, 3, 2
+navesColocadas1 DWORD 0
+navesColocadas2 DWORD 0
+
 ;Comandos que manda Java (los mismos que AccionMasm)
 cmdPing BYTE "PING"
 cmdEstado BYTE "ESTADO"
@@ -101,6 +105,8 @@ limpiarTodo PROC
     INVOKE limpiar, ADDR ataques1
     INVOKE limpiar, ADDR tablero2
     INVOKE limpiar, ADDR ataques2
+    MOV navesColocadas1, 0
+    MOV navesColocadas2, 0
     RET
 limpiarTodo ENDP
 
@@ -257,6 +263,64 @@ leerNumero PROC
         RET
 
 leerNumero ENDP
+
+; Devuelve 1 si coloco la nave, o 0 si no cabe o se encima
+colocarBarco PROC USES ESI EDI, tablero:DWORD, fila:DWORD, columna:DWORD, largo:DWORD, orientacion:DWORD
+    CMP fila, TAM
+    JAE barcoInvalido
+
+    CMP columna, TAM
+    JAE barcoInvalido
+
+    CMP largo, 1
+    JB barcoInvalido
+    CMP largo, TAM
+    JA barcoInvalido
+
+    CMP orientacion, 0 ;horizontal
+    JE revisarHorizontal
+    CMP orientacion, 1 ;vertical
+    JNE barcoInvalido
+
+    MOV EAX, fila
+    ADD EAX, largo
+    MOV EDI, TAM ;Vertical avanza una fila
+    JMP revisarLimite
+
+    revisarHorizontal:
+        MOV EAX, columna
+        ADD EAX, largo
+        MOV EDI, 1 ; Horizontal avanza una columna
+
+    revisarLimite:
+        CMP EAX, TAM
+        JA barcoInvalido
+
+    INVOKE indice, fila, columna
+    MOV ESI, tablero
+    ADD ESI, EAX ;ESI apunta a la primera casilla
+
+    MOV EDX, ESI
+    MOV ECX, largo
+    revisarCasillas:
+        CMP BYTE PTR [EDX], VACIA
+        JNE barcoInvalido
+        ADD EDX, EDI
+    LOOP revisarCasillas
+
+    MOV ECX, largo
+    escribirBarco:
+        MOV BYTE PTR [ESI], BARCO
+        ADD ESI, EDI
+    LOOP escribirBarco
+    MOV EAX, 1
+    RET
+
+    barcoInvalido:
+        MOV EAX, 0
+        RET
+colocarBarco ENDP
+
 
 INCLUDE comandos.inc
 
