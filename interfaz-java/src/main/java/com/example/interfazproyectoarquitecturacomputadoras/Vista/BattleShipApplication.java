@@ -114,7 +114,7 @@ public class BattleShipApplication extends Application{
         Button btnJugar=new Button("Jugar");
         btnJugar.getStyleClass().addAll("boton-menu","boton-principal");
         //Cuando este lo de ensamblador aqui se manda INICIAR y se pide el ESTADO
-        btnJugar.setOnAction(e->cambiarEstado(EstadoJuego.COLOCAR_J1));
+        btnJugar.setOnAction(e->{iniciarDesdeMenu(btnJugar);});
 
         Button btnSalir=new Button("Salir");
         btnSalir.getStyleClass().add("boton-menu");
@@ -127,6 +127,31 @@ public class BattleShipApplication extends Application{
         VBox.setMargin(botones,new Insets(40,0,0,0));
         return panel;
     }
+
+    private void iniciarDesdeMenu(Button btnJugar) {
+        btnJugar.setDisable(true);
+        AccionTask tarea = new AccionTask(masm, AccionMasm.INICIAR);
+        tarea.setOnSucceeded(e -> {
+            if("OK".equals(tarea.getValue())) consultarEstadoInicial();
+        });
+        ejecutarTarea(tarea);
+    }
+
+    private void consultarEstadoInicial() {
+        AccionTask tarea = new AccionTask(masm, AccionMasm.ESTADO);
+        tarea.setOnSucceeded(e -> {
+            String respuesta = tarea.getValue();
+            if ("1".equals(respuesta)) cambiarEstado(EstadoJuego.desdeCodigo(1));
+        });
+        ejecutarTarea(tarea);
+    }
+
+    private void ejecutarTarea(AccionTask tarea) {
+        Thread hilo = new Thread(tarea);
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
 
     private VBox crearSeleccion(){
         naveActual=0;
