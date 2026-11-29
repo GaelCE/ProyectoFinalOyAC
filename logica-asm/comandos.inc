@@ -86,6 +86,35 @@ recibirColocacion PROC USES EDI
 recibirColocacion ENDP
 
 
+confirmarFlota PROC
+    CMP estado, ECOLOCAR1
+    JE confirmarJugador1
+
+    CMP estado, ECOLOCAR2
+    JNE confirmacionInvalida
+
+    CMP navesColocadas2, LENGTHOF largosNaves
+    JNE confirmacionInvalida
+
+    MOV estado, ETURNO1
+    JMP confirmacionCorrecta
+
+    confirmarJugador1:
+        CMP navesColocadas1, LENGTHOF largosNaves
+        JNE confirmacionInvalida
+
+        MOV estado, ECOLOCAR2
+
+    confirmacionCorrecta:
+        INVOKE responder, ADDR msgOk, SIZEOF msgOk
+        RET
+
+    confirmacionInvalida:
+        INVOKE responder, ADDR msgError, SIZEOF msgError
+        RET
+confirmarFlota ENDP
+
+
 procesar PROC USES esi edi ebx
     MOV EBX, OFFSET linea ;EBX apunta justo despues del ultimo byte valido
     ADD EBX, tamLinea
@@ -98,10 +127,13 @@ procesar PROC USES esi edi ebx
     CMP EAX, 1
     JE procesarInicio
 
-     INVOKE esComando, ADDR cmdColocar, SIZEOF cmdColocar
+    INVOKE esComando, ADDR cmdColocar, SIZEOF cmdColocar
     CMP EAX, 1
     JE procesarColocacion
 
+    INVOKE esComando, ADDR cmdConfirmar, SIZEOF cmdConfirmar
+    CMP EAX, 1
+    JE procesarConfirmacion
 
     JMP comandoInvalido
 
@@ -119,6 +151,11 @@ procesar PROC USES esi edi ebx
         CMP ESI, EBX
         JNE comandoInvalido
         INVOKE iniciarPartida
+        RET
+    procesarConfirmacion:
+        CMP ESI, EBX
+        JNE comandoInvalido
+        INVOKE confirmarFlota
         RET
 
     comandoInvalido:

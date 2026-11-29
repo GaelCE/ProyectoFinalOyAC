@@ -195,51 +195,42 @@ public class BattleShipApplication extends Application{
         lbInstrucciones.setText("Coloca: "+NOMBRES_NAVES[naveActual]+" ("+TAMANOS_NAVES[naveActual]+" casillas)");
     }
 
-    private void colocarNave(TableroView flota,Label lbInstrucciones,Button btnConfirmar,int fila,int col){
-        if (naveActual>=NOMBRES_NAVES.length){
-            return;
-        }
-        //Cuando este lo de ensamblador aqui se manda COLOCAR_BARCO con la fila, columna, tamaño y orientacion
-        //y en lugar de simularColocacion se revisa si respondio OK o ERROR
-        if (!simularColocacion(flota,fila,col,TAMANOS_NAVES[naveActual])){
-            lbInstrucciones.setText("No cabe en "+textoCasilla(fila,col)+", intenta en otra casilla");
-            return;
-        }
-        dibujarNave(flota,fila,col);
-        naveActual++;
-        if (naveActual==NOMBRES_NAVES.length){
-            lbInstrucciones.setText("Flota completa, confirma para continuar");
-            flota.desactivarMiras();
-            btnConfirmar.setDisable(false);
-        } else {
-            mostrarNaveActual(lbInstrucciones);
-        }
+    private void colocarNave(TableroView flota, Label lbInstrucciones, Button btnConfirmar, int fila, int col) {
+        if (esperandoRespuesta || naveActual >= NOMBRES_NAVES.length) return;
+
+        esperandoRespuesta = true;
+        boolean horizontalEnviada = horizontal;
+        int orientacion = horizontalEnviada ? 0 : 1;
+
+        AccionTask tarea = new AccionTask(masm, AccionMasm.COLOCAR_BARCO, fila, col, orientacion);
+
+        tarea.setOnSucceeded(e -> {
+            esperandoRespuesta = false;
+            if (!"OK".equals(tarea.getValue())) {
+                lbInstrucciones.setText("No se pudo colocar en " + textoCasilla(fila, col)
+                        + ". Intenta en otra casilla.");
+                return;
+            }
+
+            dibujarNave(flota, fila, col, horizontalEnviada);
+            naveActual++;
+
+            if (naveActual == NOMBRES_NAVES.length) {
+                lbInstrucciones.setText("Flota completa, confirma para continuar.");
+                flota.desactivarMiras();
+                btnConfirmar.setDisable(false);
+            } else mostrarNaveActual(lbInstrucciones);
+
+        });
+
+        ejecutarTarea(tarea);
     }
 
-    //Solo para probar la GUI, esta validacion le toca a ensamblador
-    private boolean simularColocacion(TableroView flota,int fila,int col,int tamano){
-        for (int pieza=0;pieza<tamano;pieza++){
-            int f=fila;
-            int c=col;
-            if (horizontal){
-                c=col+pieza;
-            } else {
-                f=fila+pieza;
-            }
-            if (f>=TableroView.TAMANO||c>=TableroView.TAMANO){
-                return false;
-            }
-            if (flota.getCelda(f,c).tieneBarco()){
-                return false;
-            }
-        }
-        return true;
-    }
 
-    private void dibujarNave(TableroView flota,int fila,int col){
+    private void dibujarNave(TableroView flota,int fila,int col,boolean horizontalEnviada){
         for (int pieza=0;pieza<TAMANOS_NAVES[naveActual];pieza++){
             Image imagen=cargarPieza(naveActual,pieza);
-            if (horizontal){
+            if (horizontalEnviada){
                 flota.getCelda(fila,col+pieza).mostrarBarco(imagen,false);
             } else {
                 flota.getCelda(fila+pieza,col).mostrarBarco(imagen,true);
@@ -256,13 +247,29 @@ public class BattleShipApplication extends Application{
         return new Image(archivo);
     }
 
-    private void confirmarFlota(){
-        //Cuando este lo de ensamblador aqui se manda CONFIRMAR_FLOTA y el siguiente estado se pide con ESTADO
-        if (estado==EstadoJuego.COLOCAR_J1){
-            irATransicion(EstadoJuego.COLOCAR_J2,"Turno del jugador 2","El jugador 1 ya coloco su flota, pasale la computadora al jugador 2");
-        } else {
-            irATransicion(EstadoJuego.TURNO_J1,"Comienza la batalla","Pasale la computadora al jugador 1");
-        }
+    private void confirmarFlota() {
+        if (esperandoRespuesta) return;
+        esperandoRespuesta = true;
+        AccionTask tarea = new AccionTask(masm, AccionMasm.CONFIRMAR_FLOTA);
+        tarea.setOnSucceeded(e -> {
+            if ("OK".equals(tarea.getValue())) {
+                consultarEstadoTrasConfirmar();
+            }
+        });
+        ejecutarTarea(tarea);
+    }
+
+    private void consultarEstadoTrasConfirmar() {
+        AccionTask tarea = new AccionTask(masm, AccionMasm.ESTADO);
+        tarea.setOnSucceeded(e -> {
+            esperandoRespuesta = false;
+            switch (tarea.getValue()) {
+                case "2" -> irATransicion(EstadoJuego.COLOCAR_J2, "Colocación del jugador 2", "Pásale la computadora al jugador 2."
+                );
+                case "3" -> irATransicion(EstadoJuego.TURNO_J1, "Comienza la batalla", "Pásale la computadora al jugador 1.");
+            }
+        });
+        ejecutarTarea(tarea);
     }
 
     private VBox crearJuego(){
@@ -456,4 +463,58 @@ public class BattleShipApplication extends Application{
     public void stop(){
         masm.close();
     }
+
+
+
+    //    private void colocarNave(TableroView flota,Label lbInstrucciones,Button btnConfirmar,int fila,int col){
+//        if (naveActual>=NOMBRES_NAVES.length){
+//            return;
+//        }
+//        //Cuando este lo de ensamblador aqui se manda COLOCAR_BARCO con la fila, columna, tamaño y orientacion
+//        //y en lugar de simularColocacion se revisa si respondio OK o ERROR
+//        if (!simularColocacion(flota,fila,col,TAMANOS_NAVES[naveActual])){
+//            lbInstrucciones.setText("No cabe en "+textoCasilla(fila,col)+", intenta en otra casilla");
+//            return;
+//        }
+//        dibujarNave(flota,fila,col);
+//        naveActual++;
+//        if (naveActual==NOMBRES_NAVES.length){
+//            lbInstrucciones.setText("Flota completa, confirma para continuar");
+//            flota.desactivarMiras();
+//            btnConfirmar.setDisable(false);
+//        } else {
+//            mostrarNaveActual(lbInstrucciones);
+//        }
+//    }
+
+    //    private void confirmarFlota(){
+//        //Cuando este lo de ensamblador aqui se manda CONFIRMAR_FLOTA y el siguiente estado se pide con ESTADO
+//        if (estado==EstadoJuego.COLOCAR_J1){
+//            irATransicion(EstadoJuego.COLOCAR_J2,"Turno del jugador 2","El jugador 1 ya coloco su flota, pasale la computadora al jugador 2");
+//        } else {
+//            irATransicion(EstadoJuego.TURNO_J1,"Comienza la batalla","Pasale la computadora al jugador 1");
+//        }
+//    }
+
+
+//    //Solo para probar la GUI, esta validacion le toca a ensamblador
+//    private boolean simularColocacion(TableroView flota,int fila,int col,int tamano){
+//        for (int pieza=0;pieza<tamano;pieza++){
+//            int f=fila;
+//            int c=col;
+//            if (horizontal){
+//                c=col+pieza;
+//            } else {
+//                f=fila+pieza;
+//            }
+//            if (f>=TableroView.TAMANO||c>=TableroView.TAMANO){
+//                return false;
+//            }
+//            if (flota.getCelda(f,c).tieneBarco()){
+//                return false;
+//            }
+//        }
+//        return true;
+//    }
+
 }
