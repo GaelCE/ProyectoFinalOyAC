@@ -16,12 +16,20 @@ BARCO EQU 1
 FALLO EQU 2
 IMPACTO EQU 3
 
+;Estados del juego (los mismos numeros que EstadoJuego en Java)
+EMENU EQU 0
+ECOLOCAR1 EQU 1
+ECOLOCAR2 EQU 2
+ETURNO1 EQU 3
+ETURNO2 EQU 4
+EFIN EQU 5
+
 .data
 tablero1 BYTE TAM*TAM DUP(0)
 ataques1 BYTE TAM*TAM DUP(0)
 tablero2 BYTE TAM*TAM DUP(0)
 ataques2 BYTE TAM*TAM DUP(0)
-turno DWORD 1
+estado DWORD EMENU
 
 entrada DWORD ?
 salida DWORD ?
@@ -31,11 +39,23 @@ caracter BYTE ?
 linea BYTE MAXLINEA DUP(?)
 tamLinea DWORD 0
 
-comando BYTE "DISPARAR"
+;Comandos que manda Java (los mismos que AccionMasm)
+cmdPing BYTE "PING"
+cmdEstado BYTE "ESTADO"
+cmdIniciar BYTE "INICIAR"
+cmdColocar BYTE "COLOCAR_BARCO"
+cmdConfirmar BYTE "CONFIRMAR_FLOTA"
+cmdDisparar BYTE "DISPARAR"
+cmdReiniciar BYTE "REINICIAR"
+
+;Respuestas
+msgPong BYTE "PONG", 10
+msgOk BYTE "OK", 10
 msgAgua BYTE "AGUA", 10
 msgTocado BYTE "TOCADO", 10
 msgRepetido BYTE "REPETIDO", 10
 msgError BYTE "ERROR", 10
+msgEstado BYTE "0", 10
 
 .code
 
@@ -72,7 +92,13 @@ ciclo:
     inc edi ;siguiente celda
     dec ecx ;una menos
     jnz ciclo ;repetir mientras falten
+    ret
 limpiar ENDP
+
+;Deja los cuatro tableros vacios
+limpiarTodo PROC
+    ret
+limpiarTodo ENDP
 
 ;Regresa FALLO, IMPACTO o -1 si ya se habia disparado ahi.
 atacar PROC USES ebx misAtaques:DWORD, rival:DWORD, fila:DWORD, col:DWORD
@@ -80,13 +106,13 @@ atacar PROC USES ebx misAtaques:DWORD, rival:DWORD, fila:DWORD, col:DWORD
     cmp eax,VACIA ;Checa si esta vacia
     jne repetido
     INVOKE leerCelda,rival,fila,col ;Lee lo que hay en la celda de la matriz del rival
-    mov ebx,FALLO 
+    mov ebx,FALLO
     cmp eax,BARCO ;Verifica si la celda tenia un barco
     jne marcar
     mov ebx,IMPACTO ;se prepara ebx para marcar como impacto
 marcar:
     ;Se marcan las celdas con el resultado
-    INVOKE escribirCelda, rival, fila, col, ebx 
+    INVOKE escribirCelda, rival, fila, col, ebx
     INVOKE escribirCelda, misAtaques, fila, col, ebx
     mov eax, ebx ;Se guarda eax con el resultado que va a devolver
     ret
@@ -100,25 +126,26 @@ responder PROC texto:DWORD, n:DWORD
     ret
 responder ENDP
 
-; Lee hasta el salto de linea. Regresa 0 si Java cerro la conexion.
+; Lee hasta el salto de linea y lo guarda en linea, el largo en tamLinea.
+; Regresa 0 si Java cerro la conexion.
 leerLinea PROC USES edi
-    
 leerLinea ENDP
+
+; Revisa si la linea empieza con el comando texto (de n letras).
+; Regresa 1 si si es el comando y deja esi justo despues de el, 0 si no.
+esComando PROC texto:DWORD, n:DWORD
+esComando ENDP
 
 ; Convierte a numero el texto en esi (ebx marca el final de la linea).
 ; Regresa -1 si no encontro un numero.
 leerNumero PROC
-
 leerNumero ENDP
 
-; Procesa "DISPARAR fila col" y responde el resultado.
 procesar PROC USES esi edi ebx
-    
 procesar ENDP
 
 main PROC
-    
-INVOKE ExitProcess, 0
+    INVOKE ExitProcess, 0
 main ENDP
 
 END main
