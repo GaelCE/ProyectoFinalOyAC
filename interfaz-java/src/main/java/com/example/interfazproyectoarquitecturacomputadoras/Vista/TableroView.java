@@ -48,4 +48,12 @@ public class TableroView extends GridPane {
             }
         }
     }
+
+    public void desactivarMiras(){
+        for (int fila=0;fila<TAMANO;fila++){
+            for (int col=0;col<TAMANO;col++){
+                celdas[fila][col].desactivarAcciones();
+            }
+        }
+    }
 }
