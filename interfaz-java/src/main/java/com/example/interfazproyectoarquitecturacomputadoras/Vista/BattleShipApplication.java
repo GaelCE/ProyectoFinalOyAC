@@ -7,6 +7,7 @@ import com.example.interfazproyectoarquitecturacomputadoras.Controlador.AccionTa
 import com.example.interfazproyectoarquitecturacomputadoras.Modelo.Comunicacion.AccionMasm;
 import com.example.interfazproyectoarquitecturacomputadoras.Modelo.Comunicacion.ComunicacionMasm;
 import com.example.interfazproyectoarquitecturacomputadoras.Modelo.EstadoJuego;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -20,6 +21,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 public class BattleShipApplication extends Application{
     private static final int TAMANO_ICONO=28;
@@ -362,44 +364,68 @@ public class BattleShipApplication extends Application{
         return icono;
     }
 
-    private void disparar(Label lbAviso,int fila,int col){
-        if (esperandoRespuesta){
-            return;
-        }
-        esperandoRespuesta=true;
-        lbAviso.setText("Disparando a "+textoCasilla(fila,col)+"...");
-
-        TableroView ataques=getAtaques();
-        TableroView flotaRival=getFlotaRival();
-
-        AccionTask tarea=new AccionTask(masm,AccionMasm.DISPARAR,fila,col);
-        tarea.setOnSucceeded(e->{
-            esperandoRespuesta=false;
-            String resultado=tarea.getValue();
-            if (resultado.equals("TOCADO")){
-                ataques.getCelda(fila,col).mostrarDisparo(true);
-                flotaRival.getCelda(fila,col).mostrarDisparo(true);
-                lbAviso.setText("Impacto en "+textoCasilla(fila,col)+", vuelve a disparar");
-                //Cuando este lo de ensamblador aqui se pide el ESTADO y si es FIN se cambia a la pantalla final
-            } else if (resultado.equals("AGUA")){
-                ataques.getCelda(fila,col).mostrarDisparo(false);
-                flotaRival.getCelda(fila,col).mostrarDisparo(false);
-                //Cuando este lo de ensamblador aqui se pide el ESTADO para saber a que turno sigue
-                irATransicion(getTurnoRival(),"Turno del jugador "+getJugadorRival(),"Agua en "+textoCasilla(fila,col)+", pasale la computadora al jugador "+getJugadorRival());
-            } else if (resultado.equals("REPETIDO")){
-                lbAviso.setText("Ya habias disparado ahi");
-            } else {
-                lbAviso.setText("Disparo invalido");
+    private void disparar(Label lbAviso, int fila, int col) {
+        if (esperandoRespuesta) return;
+        esperandoRespuesta = true;
+        String casilla = textoCasilla(fila, col);
+        lbAviso.setText("Disparando a " + casilla + "...");
+        TableroView ataques = getAtaques();
+        TableroView flotaRival = getFlotaRival();
+        AccionTask tarea = new AccionTask(masm, AccionMasm.DISPARAR, fila, col);
+        
+        tarea.setOnSucceeded(e -> {
+            switch (tarea.getValue()) {
+                case "TOCADO" -> {
+                    ataques.getCelda(fila, col).mostrarDisparo(true);
+                    flotaRival.getCelda(fila, col).mostrarDisparo(true);
+                    lbAviso.setText("Impacto en " + casilla + ". Vuelve a disparar.");
+                    esperandoRespuesta = false;
+                }
+                case "AGUA" -> {
+                    ataques.getCelda(fila, col).mostrarDisparo(false);
+                    flotaRival.getCelda(fila, col).mostrarDisparo(false);
+                    lbAviso.setText("Agua en " + casilla + ". Consultando el turno...");
+                    consultarTurnoTrasFallo(lbAviso, casilla);
+                }
+                default -> {
+                    lbAviso.setText("MASM rechazó el disparo: " + tarea.getValue());
+                    esperandoRespuesta = false;
+                }
             }
         });
-        tarea.setOnFailed(e->{
-            lbAviso.setText("Error de comunicacion");
-            esperandoRespuesta=false;
-        });
+        
+        ejecutarTarea(tarea);
+    }
 
-        Thread hilo=new Thread(tarea);
-        hilo.setDaemon(true);
-        hilo.start();
+    private void consultarTurnoTrasFallo(Label lbAviso, String casilla) {
+        AccionTask tarea = new AccionTask(masm, AccionMasm.ESTADO);
+        tarea.setOnSucceeded(e -> {
+            String respuesta = tarea.getValue();
+            EstadoJuego siguienteTurno = null;
+            int jugador = 1;
+            switch (respuesta) {
+                case "3" -> {
+                    siguienteTurno = EstadoJuego.TURNO_J1;
+                    jugador = 1;
+                }
+                case "4" -> {
+                    siguienteTurno = EstadoJuego.TURNO_J2;
+                    jugador = 2;
+                }
+            }
+
+            PauseTransition pausa = new PauseTransition(Duration.seconds(1));
+            int finalJugador = jugador;
+            EstadoJuego finalSiguienteTurno = siguienteTurno;
+            pausa.setOnFinished(evento -> {
+                esperandoRespuesta = false;
+                irATransicion(finalSiguienteTurno, "Turno del jugador " + finalJugador, "Agua en " + casilla + ". Pásale la computadora al jugador " + finalJugador + ".");
+            });
+
+            pausa.play();
+        });
+        
+        ejecutarTarea(tarea);
     }
 
     private boolean esJugador1(){
@@ -515,6 +541,47 @@ public class BattleShipApplication extends Application{
 //            }
 //        }
 //        return true;
+//    }
+
+
+    //private void disparar(Label lbAviso,int fila,int col){
+//        if (esperandoRespuesta){
+//            return;
+//        }
+//        esperandoRespuesta=true;
+//        lbAviso.setText("Disparando a "+textoCasilla(fila,col)+"...");
+//
+//        TableroView ataques=getAtaques();
+//        TableroView flotaRival=getFlotaRival();
+//
+//        AccionTask tarea=new AccionTask(masm,AccionMasm.DISPARAR,fila,col);
+//        tarea.setOnSucceeded(e->{
+//            esperandoRespuesta=false;
+//            String resultado=tarea.getValue();
+//            if (resultado.equals("TOCADO")){
+//                ataques.getCelda(fila,col).mostrarDisparo(true);
+//                flotaRival.getCelda(fila,col).mostrarDisparo(true);
+//                lbAviso.setText("Impacto en "+textoCasilla(fila,col)+", vuelve a disparar");
+//                //Cuando este lo de ensamblador aqui se pide el ESTADO y si es FIN se cambia a la pantalla final
+//            } else if (resultado.equals("AGUA")){
+//                ataques.getCelda(fila,col).mostrarDisparo(false);
+//                flotaRival.getCelda(fila,col).mostrarDisparo(false);
+//                //Cuando este lo de ensamblador aqui se pide el ESTADO para saber a que turno sigue
+//                irATransicion(getTurnoRival(),"Turno del jugador "+getJugadorRival(),"Agua en "+textoCasilla(fila,col)+", pasale la computadora al jugador "+getJugadorRival());
+//            } else if (resultado.equals("REPETIDO")){
+//                lbAviso.setText("Ya habias disparado ahi");
+//            } else {
+//                lbAviso.setText("Disparo invalido");
+//            }
+//        });
+//        tarea.setOnFailed(e->{
+//            lbAviso.setText("Error de comunicacion");
+//            esperandoRespuesta=false;
+//        });
+//
+//        Thread hilo=new Thread(tarea);
+//        hilo.setDaemon(true);
+//        hilo.start();
 //    }
 
 }
