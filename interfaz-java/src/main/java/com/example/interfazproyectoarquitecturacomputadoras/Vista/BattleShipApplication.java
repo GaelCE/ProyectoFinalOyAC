@@ -17,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -38,6 +39,7 @@ public class BattleShipApplication extends Application{
     private TableroView ataques1;
     private TableroView flota2;
     private TableroView ataques2;
+    private int ganador;
     private int naveActual;
     private EstadoJuego estadoPendiente;
     private String tituloTransicion;
@@ -55,6 +57,20 @@ public class BattleShipApplication extends Application{
         btnSiguiente.setOnAction(e->simularSiguiente());
         contenedorPrincipal.setLeft(new VBox(10,btnSiguiente,lbMensaje));
 
+        Button btnMusica=new Button("Musica: si");
+        btnMusica.getStyleClass().addAll("boton-menu","boton-musica");
+        btnMusica.setOnAction(e->{
+            if (Sonidos.alternarMusica()){
+                btnMusica.setText("Musica: no");
+            } else {
+                btnMusica.setText("Musica: si");
+            }
+        });
+        HBox barraSuperior=new HBox(btnMusica);
+        barraSuperior.setAlignment(Pos.TOP_RIGHT);
+        barraSuperior.setPadding(new Insets(16));
+        contenedorPrincipal.setTop(barraSuperior);
+
         Scene scene=new Scene(contenedorPrincipal);
         scene.getStylesheets().add(getClass().getResource("/tablero.css").toString());
         stage.setScene(scene);
@@ -62,6 +78,7 @@ public class BattleShipApplication extends Application{
         stage.setMaximized(true);
 
         cambiarEstado(EstadoJuego.MENU);
+        Sonidos.iniciarMusica();
     }
 
     private void cambiarEstado(EstadoJuego nuevoEstado){
@@ -148,8 +165,12 @@ public class BattleShipApplication extends Application{
         ejecutarTarea(tarea);
     }
 
-    private void ejecutarTarea(AccionTask tarea) {
-        Thread hilo = new Thread(tarea);
+    private void ejecutarTarea(AccionTask tarea){
+        tarea.setOnFailed(e->{
+            esperandoRespuesta=false;
+            tarea.getException().printStackTrace();
+        });
+        Thread hilo=new Thread(tarea);
         hilo.setDaemon(true);
         hilo.start();
     }
@@ -171,20 +192,26 @@ public class BattleShipApplication extends Application{
         btnConfirmar.setDisable(true);
         btnConfirmar.setOnAction(e->confirmarFlota());
 
+        Button btnGirar=new Button("Orientacion: "+textoOrientacion());
+        btnGirar.getStyleClass().add("boton-menu");
+        btnGirar.setOnAction(e->girar(btnGirar));
+
         for (int fila=0;fila<TableroView.TAMANO;fila++){
             for (int col=0;col<TableroView.TAMANO;col++){
                 int filaPulsada=fila;
                 int colPulsada=col;
-                flota.getCelda(fila,col).setOnAction(e->colocarNave(flota,lbInstrucciones,btnConfirmar,filaPulsada,colPulsada));
+                CeldaView celda=flota.getCelda(fila,col);
+                celda.setOnAction(e->colocarNave(flota,lbInstrucciones,btnConfirmar,filaPulsada,colPulsada));
+                celda.setOnMouseEntered(e->mostrarPrevia(flota,filaPulsada,colPulsada));
+                celda.setOnMouseExited(e->quitarPrevia(flota));
+                celda.setOnMouseClicked(e->{
+                    if (e.getButton()==MouseButton.SECONDARY){
+                        girar(btnGirar);
+                        mostrarPrevia(flota,filaPulsada,colPulsada);
+                    }
+                });
             }
         }
-
-        Button btnGirar=new Button("Orientacion: "+textoOrientacion());
-        btnGirar.getStyleClass().add("boton-menu");
-        btnGirar.setOnAction(e->{
-            horizontal=!horizontal;
-            btnGirar.setText("Orientacion: "+textoOrientacion());
-        });
 
         HBox botones=new HBox(14,btnGirar,btnConfirmar);
         botones.setAlignment(Pos.CENTER);
@@ -194,7 +221,12 @@ public class BattleShipApplication extends Application{
     }
 
     private void mostrarNaveActual(Label lbInstrucciones){
-        lbInstrucciones.setText("Coloca: "+NOMBRES_NAVES[naveActual]+" ("+TAMANOS_NAVES[naveActual]+" casillas)");
+        lbInstrucciones.setText("Coloca: "+NOMBRES_NAVES[naveActual]+" ("+TAMANOS_NAVES[naveActual]+" casillas) - clic derecho para girar");
+    }
+
+    private void girar(Button btnGirar){
+        horizontal=!horizontal;
+        btnGirar.setText("Orientacion: "+textoOrientacion());
     }
 
     private void colocarNave(TableroView flota, Label lbInstrucciones, Button btnConfirmar, int fila, int col) {
@@ -215,6 +247,7 @@ public class BattleShipApplication extends Application{
             }
 
             dibujarNave(flota, fila, col, horizontalEnviada);
+            quitarPrevia(flota);
             naveActual++;
 
             if (naveActual == NOMBRES_NAVES.length) {
@@ -238,6 +271,54 @@ public class BattleShipApplication extends Application{
                 flota.getCelda(fila+pieza,col).mostrarBarco(imagen,true);
             }
         }
+    }
+
+    private void mostrarPrevia(TableroView flota,int fila,int col){
+        quitarPrevia(flota);
+        if (naveActual>=TAMANOS_NAVES.length){
+            return;
+        }
+        boolean valida=cabeNave(flota,fila,col);
+        for (int pieza=0;pieza<TAMANOS_NAVES[naveActual];pieza++){
+            int f=fila;
+            int c=col;
+            if (horizontal){
+                c=col+pieza;
+            } else {
+                f=fila+pieza;
+            }
+            if (f<TableroView.TAMANO&&c<TableroView.TAMANO){
+                flota.getCelda(f,c).mostrarPrevia(cargarPieza(naveActual,pieza),!horizontal,valida);
+            }
+        }
+    }
+
+    private void quitarPrevia(TableroView flota){
+        for (int fila=0;fila<TableroView.TAMANO;fila++){
+            for (int col=0;col<TableroView.TAMANO;col++){
+                flota.getCelda(fila,col).quitarPrevia();
+            }
+        }
+    }
+
+    //Solo para pintar la vista previa, la validacion real la hace ensamblador
+    private boolean cabeNave(TableroView flota,int fila,int col){
+        for (int pieza=0;pieza<TAMANOS_NAVES[naveActual];pieza++){
+            int f=fila;
+            int c=col;
+            if (horizontal){
+                c=col+pieza;
+            } else {
+                f=fila+pieza;
+            }
+            if (f>=TableroView.TAMANO||c>=TableroView.TAMANO){
+                return false;
+            }
+            if (flota.getCelda(f,c).tieneBarco()){
+                return false;
+            }
+        }
+        return true;
     }
 
     //Imagenes de las naves
@@ -312,13 +393,13 @@ public class BattleShipApplication extends Application{
         Label lbTitulo=new Label("Fin de la partida");
         lbTitulo.getStyleClass().add("titulo-juego");
         //Cuando este lo de ensamblador aqui se pone el jugador que gano
-        Label lbGanador=new Label("Ganador: jugador ?");
+        Label lbGanador=new Label("Ganador: jugador "+ganador);
         lbGanador.getStyleClass().add("subtitulo-juego");
 
         Button btnMenu=new Button("Volver al menu");
         btnMenu.getStyleClass().addAll("boton-menu","boton-principal");
         //Cuando este lo de ensamblador aqui se manda REINICIAR y se pide el ESTADO
-        btnMenu.setOnAction(e->cambiarEstado(EstadoJuego.MENU));
+        btnMenu.setOnAction(e->reiniciarPartida(btnMenu));
 
         Button btnSalir=new Button("Salir");
         btnSalir.getStyleClass().add("boton-menu");
@@ -372,16 +453,17 @@ public class BattleShipApplication extends Application{
         TableroView ataques = getAtaques();
         TableroView flotaRival = getFlotaRival();
         AccionTask tarea = new AccionTask(masm, AccionMasm.DISPARAR, fila, col);
-        
+
         tarea.setOnSucceeded(e -> {
             switch (tarea.getValue()) {
                 case "TOCADO" -> {
+                    Sonidos.reproducirImpacto();
                     ataques.getCelda(fila, col).mostrarDisparo(true);
                     flotaRival.getCelda(fila, col).mostrarDisparo(true);
-                    lbAviso.setText("Impacto en " + casilla + ". Vuelve a disparar.");
-                    esperandoRespuesta = false;
+                    consultarEstadoTrasImpacto(lbAviso, casilla);
                 }
                 case "AGUA" -> {
+                    Sonidos.reproducirAgua();
                     ataques.getCelda(fila, col).mostrarDisparo(false);
                     flotaRival.getCelda(fila, col).mostrarDisparo(false);
                     lbAviso.setText("Agua en " + casilla + ". Consultando el turno...");
@@ -393,7 +475,7 @@ public class BattleShipApplication extends Application{
                 }
             }
         });
-        
+
         ejecutarTarea(tarea);
     }
 
@@ -424,7 +506,29 @@ public class BattleShipApplication extends Application{
 
             pausa.play();
         });
-        
+
+        ejecutarTarea(tarea);
+    }
+
+    private void consultarEstadoTrasImpacto(Label lbAviso,String casilla){
+        int jugador=getJugador();
+        AccionTask tarea=new AccionTask(masm,AccionMasm.ESTADO);
+        tarea.setOnSucceeded(e->{
+            esperandoRespuesta=false;
+            if (tarea.getValue().equals("5")){
+                ganador=jugador;
+                cambiarEstado(EstadoJuego.FIN);
+            } else {
+                lbAviso.setText("Impacto en "+casilla+". Vuelve a disparar.");
+            }
+        });
+        ejecutarTarea(tarea);
+    }
+
+    private void reiniciarPartida(Button btnMenu){
+        btnMenu.setDisable(true);
+        AccionTask tarea=new AccionTask(masm,AccionMasm.REINICIAR);
+        tarea.setOnSucceeded(e->cambiarEstado(EstadoJuego.MENU));
         ejecutarTarea(tarea);
     }
 
@@ -489,99 +593,4 @@ public class BattleShipApplication extends Application{
     public void stop(){
         masm.close();
     }
-
-
-
-    //    private void colocarNave(TableroView flota,Label lbInstrucciones,Button btnConfirmar,int fila,int col){
-//        if (naveActual>=NOMBRES_NAVES.length){
-//            return;
-//        }
-//        //Cuando este lo de ensamblador aqui se manda COLOCAR_BARCO con la fila, columna, tamaño y orientacion
-//        //y en lugar de simularColocacion se revisa si respondio OK o ERROR
-//        if (!simularColocacion(flota,fila,col,TAMANOS_NAVES[naveActual])){
-//            lbInstrucciones.setText("No cabe en "+textoCasilla(fila,col)+", intenta en otra casilla");
-//            return;
-//        }
-//        dibujarNave(flota,fila,col);
-//        naveActual++;
-//        if (naveActual==NOMBRES_NAVES.length){
-//            lbInstrucciones.setText("Flota completa, confirma para continuar");
-//            flota.desactivarMiras();
-//            btnConfirmar.setDisable(false);
-//        } else {
-//            mostrarNaveActual(lbInstrucciones);
-//        }
-//    }
-
-    //    private void confirmarFlota(){
-//        //Cuando este lo de ensamblador aqui se manda CONFIRMAR_FLOTA y el siguiente estado se pide con ESTADO
-//        if (estado==EstadoJuego.COLOCAR_J1){
-//            irATransicion(EstadoJuego.COLOCAR_J2,"Turno del jugador 2","El jugador 1 ya coloco su flota, pasale la computadora al jugador 2");
-//        } else {
-//            irATransicion(EstadoJuego.TURNO_J1,"Comienza la batalla","Pasale la computadora al jugador 1");
-//        }
-//    }
-
-
-//    //Solo para probar la GUI, esta validacion le toca a ensamblador
-//    private boolean simularColocacion(TableroView flota,int fila,int col,int tamano){
-//        for (int pieza=0;pieza<tamano;pieza++){
-//            int f=fila;
-//            int c=col;
-//            if (horizontal){
-//                c=col+pieza;
-//            } else {
-//                f=fila+pieza;
-//            }
-//            if (f>=TableroView.TAMANO||c>=TableroView.TAMANO){
-//                return false;
-//            }
-//            if (flota.getCelda(f,c).tieneBarco()){
-//                return false;
-//            }
-//        }
-//        return true;
-//    }
-
-
-    //private void disparar(Label lbAviso,int fila,int col){
-//        if (esperandoRespuesta){
-//            return;
-//        }
-//        esperandoRespuesta=true;
-//        lbAviso.setText("Disparando a "+textoCasilla(fila,col)+"...");
-//
-//        TableroView ataques=getAtaques();
-//        TableroView flotaRival=getFlotaRival();
-//
-//        AccionTask tarea=new AccionTask(masm,AccionMasm.DISPARAR,fila,col);
-//        tarea.setOnSucceeded(e->{
-//            esperandoRespuesta=false;
-//            String resultado=tarea.getValue();
-//            if (resultado.equals("TOCADO")){
-//                ataques.getCelda(fila,col).mostrarDisparo(true);
-//                flotaRival.getCelda(fila,col).mostrarDisparo(true);
-//                lbAviso.setText("Impacto en "+textoCasilla(fila,col)+", vuelve a disparar");
-//                //Cuando este lo de ensamblador aqui se pide el ESTADO y si es FIN se cambia a la pantalla final
-//            } else if (resultado.equals("AGUA")){
-//                ataques.getCelda(fila,col).mostrarDisparo(false);
-//                flotaRival.getCelda(fila,col).mostrarDisparo(false);
-//                //Cuando este lo de ensamblador aqui se pide el ESTADO para saber a que turno sigue
-//                irATransicion(getTurnoRival(),"Turno del jugador "+getJugadorRival(),"Agua en "+textoCasilla(fila,col)+", pasale la computadora al jugador "+getJugadorRival());
-//            } else if (resultado.equals("REPETIDO")){
-//                lbAviso.setText("Ya habias disparado ahi");
-//            } else {
-//                lbAviso.setText("Disparo invalido");
-//            }
-//        });
-//        tarea.setOnFailed(e->{
-//            lbAviso.setText("Error de comunicacion");
-//            esperandoRespuesta=false;
-//        });
-//
-//        Thread hilo=new Thread(tarea);
-//        hilo.setDaemon(true);
-//        hilo.start();
-//    }
-
 }

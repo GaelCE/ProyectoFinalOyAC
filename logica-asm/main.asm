@@ -321,6 +321,25 @@ colocarBarco PROC USES ESI EDI, tablero:DWORD, fila:DWORD, columna:DWORD, largo:
         RET
 colocarBarco ENDP
 
+; Regresa 1 si todavia queda alguna casilla con BARCO, 0 si ya no
+quedanBarcos PROC USES ESI, tablero:DWORD
+    MOV ESI, tablero
+    MOV ECX, TAM*TAM
+    buscarBarco:
+        CMP BYTE PTR [ESI], BARCO
+        JE siQuedan
+        INC ESI
+    LOOP buscarBarco
+    MOV EAX, 0
+    RET
+
+    siQuedan:
+        MOV EAX, 1
+        RET
+quedanBarcos ENDP
+
+
+
 
 INCLUDE comandos.inc
 

@@ -14,6 +14,7 @@ public class CeldaView extends Button{
     private final ImageView marca=new ImageView();
     private final ImageView disparo=new ImageView();
     private final ImageView mira=new ImageView();
+    private final ImageView previa=new ImageView();
     private boolean disparada;
     private boolean tieneBarco;
 
@@ -38,11 +39,13 @@ public class CeldaView extends Button{
     //Capas de abajo hacia arriba: nave, disparo y mira
     private void configurarCapas(){
         ajustarImagen(marca);
+        ajustarImagen(previa);
         ajustarImagen(disparo);
         ajustarImagen(mira);
+        previa.setOpacity(0.5);
         mira.setVisible(false);
 
-        StackPane capas=new StackPane(marca,disparo,mira);
+        StackPane capas=new StackPane(marca,previa,disparo,mira);
         capas.setMouseTransparent(true);
         setGraphic(capas);
     }
@@ -107,6 +110,25 @@ public class CeldaView extends Button{
             disparo.setImage(IMAGEN_FALLO);
         }
         desactivarAcciones();
+    }
+
+    public void mostrarPrevia(Image imagen,boolean vertical,boolean valida){
+        previa.setImage(imagen);
+        if (vertical){
+            previa.setRotate(90);
+        } else {
+            previa.setRotate(0);
+        }
+        if (valida){
+            getStyleClass().add("celda-previa");
+        } else {
+            getStyleClass().add("celda-previa-invalida");
+        }
+    }
+
+    public void quitarPrevia(){
+        previa.setImage(null);
+        getStyleClass().removeAll("celda-previa","celda-previa-invalida");
     }
 
     private static Image cargarImagen(String ruta){

@@ -106,3 +106,19 @@
     -fx-min-width: 600px;
     -fx-alignment: center;
 }
+
+.celda-tablero.celda-previa,
+.celda-tablero.celda-previa:hover {
+    -fx-background-color: #e8defa, #3d3270;
+}
+
+.celda-tablero.celda-previa-invalida,
+.celda-tablero.celda-previa-invalida:hover {
+    -fx-background-color: #e8defa, #5a1f2e;
+}
+
+.boton-menu.boton-musica {
+    -fx-min-width: 0;
+    -fx-font-size: 14px;
+    -fx-padding: 6px 16px;
+}

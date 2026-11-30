@@ -146,9 +146,12 @@ procesarDisparo PROC
     dispararJugador1:
         INVOKE atacar, ADDR ataques1, ADDR tablero2, fila, columna
 
-    revisarResultadoDisparo:
+        revisarResultadoDisparo:
     CMP EAX, IMPACTO
     JE responderImpacto
+
+    CMP EAX, -1
+    JE responderRepetido
 
     CMP EAX, FALLO
     JNE disparoInvalido
@@ -168,7 +171,26 @@ procesarDisparo PROC
         RET
 
     responderImpacto:
+        ; Revisa si al rival todavia le quedan naves
+        CMP estado, ETURNO1
+        JE revisarTablero2
+        INVOKE quedanBarcos, ADDR tablero1
+        JMP revisarFin
+
+    revisarTablero2:
+        INVOKE quedanBarcos, ADDR tablero2
+
+    revisarFin:
+        CMP EAX, 0
+        JNE enviarTocado
+        MOV estado, EFIN ; Ya no le quedan naves, se acabo la partida
+
+    enviarTocado:
         INVOKE responder, ADDR msgTocado, SIZEOF msgTocado
+        RET
+
+    responderRepetido:
+        INVOKE responder, ADDR msgRepetido, SIZEOF msgRepetido
         RET
 
     disparoInvalido:
@@ -201,6 +223,10 @@ procesar PROC USES esi edi ebx
     CMP EAX, 1
     JE comandoDisparo
 
+    INVOKE esComando, ADDR cmdReiniciar, SIZEOF cmdReiniciar
+    CMP EAX, 1
+    JE procesarReinicio
+
     JMP comandoInvalido
 
     procesarColocacion:
@@ -223,10 +249,20 @@ procesar PROC USES esi edi ebx
         JNE comandoInvalido
         INVOKE confirmarFlota
         RET
+       
+    procesarReinicio:
+        CMP ESI, EBX
+        JNE comandoInvalido
+        INVOKE limpiarTodo
+        MOV estado, EMENU
+        INVOKE responder, ADDR msgOk, SIZEOF msgOk
+        RET
 
     comandoDisparo:
     INVOKE procesarDisparo
     RET
+
+
 
     comandoInvalido:
         INVOKE responder, ADDR msgError, SIZEOF msgError
